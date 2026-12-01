@@ -7,6 +7,16 @@
 #include "def.h"
 #include "pal.h"
 
+#define RGB24_TO_UINT32(r, g, b, buff)	\
+	buff = 0;							\
+	buff = (((uint32_t)(r)) << 16)		\
+		 | (((uint32_t)(g)) << 8) | b;
+
+#define UINT32_TO_RGB24(buff, r, g, b)	\
+	(r) = ((buff) & 0xFF0000) >> 16;	\
+	(g) = ((buff) & 0x00FF00) >>  8;	\
+	(b) =  (buff) & 0x0000FF;
+
 #define RGB12_TO_RGB24(buff, r, g, b)	 \
 	(r) = (((buff) & 0x0F00) >> 8) * 15; \
 	(g) = (((buff) & 0x00F0) >> 4) * 15; \
@@ -43,10 +53,7 @@ pal08(byte *ptr, const size_t &num, uint8_t cid) {
 inline size_t
 pal16(byte *ptr, const size_t &num, uint8_t cid) {
 	uint16_t &buff = *reinterpret_cast<uint16_t *>(ptr);
-	DIE(cid > 96);
-	uint8_t mul = cid / 31;
-	uint8_t nid = cid - mul * 32;
-	buff = 0xC000 | (((num - 1) & 0x3F) << 7) | ((mul & 0x03) << 5) | (nid & 0x1F);
+	buff = 0xC000 | (((num - 1) & 0x3F) << 7) | (cid & 0x7F);
 	buff = htons(buff);
 	return 2;
 }
@@ -81,8 +88,8 @@ pal08(const byte *ptr, size_t &num, byte &r, byte &g, byte &b) {
 	uint8_t cid;
 	num = (buff & 0x30) >> 4;
 	cid =  buff & 0x0F;
-	uint16_t rgb12 = pal::rgb(cid);
-	RGB12_TO_RGB24(rgb12, r, g, b);
+	uint32_t rgb24 = pal::rgb(cid);
+	UINT32_TO_RGB24(rgb24, r, g, b);
 	num++;
 	return 1;
 }
@@ -92,11 +99,9 @@ pal16(const byte *ptr, size_t &num, byte &r, byte &g, byte &b) {
 	const uint16_t buff = ntohs(*reinterpret_cast<const uint16_t *>(ptr));
 	uint8_t cid, mul = 0;
 	num = (buff & 0x1F80) >> 7;
-	mul = (buff & 0x0060) >> 5;
-	cid =  buff & 0x001F;
-	cid += mul * 31;
-	uint16_t rgb12 = pal::rgb(cid);
-	RGB12_TO_RGB24(rgb12, r, g, b);
+	cid =  buff & 0x007F;
+	uint32_t rgb24 = pal::rgb(cid);
+	UINT32_TO_RGB24(rgb24, r, g, b);
 	num++;
 	return 2;
 }
@@ -319,9 +324,9 @@ rgb::enc(byte *buff) const {
 								  : rect::enc::r40(buff, x, y, r, g, b);
 	}
 	if (x < 65) {
-		uint16_t rgb12;
-		RGB24_TO_RGB12(r, g, b, rgb12);
-		uint8_t cid = pal::id(rgb12);
+		uint32_t rgb24;
+		RGB24_TO_UINT32(r, g, b, rgb24);
+		uint8_t cid = pal::id(rgb24);
 		RET_IF(cid < 32 && x < 5, line::enc::pal08(buff, x, cid));
 		RET_IF(cid != pal::total, line::enc::pal16(buff, x, cid));
 	}

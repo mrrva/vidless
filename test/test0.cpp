@@ -10,10 +10,41 @@ main(int argc, char *argv[]) {
 	vidless::rgb rgb(255, 255, 255, vidless::rgb::type::LINE);
 
 	// 8bit pal line
+	{
+		vidless::rgb b8 = rgb;
+		vidless::rgb cpy;
+		b8.x_pp();
+		b8.x_pp();
+		b8.x_pp();
+		size_t out = b8.enc(ptr) * 8;
+		size_t in  = cpy.dec(ptr) * 8;
+		std::cout << "Out/In: " << out << "bit / " << in << "bit\n";
+		cpy.info();
+	}
+
+	rgb = vidless::rgb(0xc0, 0x84, 0xfc, vidless::rgb::type::LINE);
+	std::cout << "\n";
+	buff = 0;
 
 	// 16bit pal line
+	{
+		vidless::rgb b16 = rgb;
+		vidless::rgb cpy;
+		b16.x_pp();
+		b16.x_pp();
+		b16.x_pp();
+		b16.x_pp();
+		size_t out = b16.enc(ptr) * 8;
+		size_t in  = cpy.dec(ptr) * 8;
+		std::cout << "Out/In: " << out << "bit / " << in << "bit\n";
+		cpy.info();
+	}
 
 	// 24bits line
+	rgb = vidless::rgb(71, 35, 222, vidless::rgb::type::LINE);
+	std::cout << "\n";
+	buff = 0;
+
 	{
 		vidless::rgb b24 = rgb;
 		vidless::rgb cpy;
