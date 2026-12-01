@@ -1,0 +1,216 @@
+
+#include <algorithm>
+#include <iostream>
+#include <cstring>
+#include "vidless.h"
+#include "def.h"
+#include "axis.h"
+#include "rgb.h"
+
+#define FMT(src, mode) (src)[mode == vidless::fmt::RGB ? 0 : 2], \
+					   (src)[1],								 \
+					   (src)[mode == vidless::fmt::RGB ? 2 : 0]
+
+namespace vidless {
+
+enc::enc(const enc::arg &arg) {
+	if (!arg.width) {
+		status_ = -1;
+	}
+	if (!arg.height) {
+		status_ = -2;
+	}
+
+	uint8_t num = arg.mode & 0x0C;
+	if (!num) {
+		status_ = -3;
+	}
+
+	scr.step = num == step::BIT32 ? 4 : 3;
+	num = arg.mode & 0x03;
+	if (!num) {
+		status_ = -4;
+	}
+
+	RET_IF(status_ != 0);
+	scr.fmt = static_cast<fmt>(num);
+	scr.x   = arg.width;
+	scr.y   = arg.height;
+	diff    = arg.diff;
+	scr.pixs = scr.x * scr.y;
+
+	const size_t size = scr.step * scr.pixs;
+	buff.prev = new byte[size];
+	DIE(!buff.prev);
+
+	buff.next = new byte[size];
+	DIE(!buff.next);
+
+	buff.frame = new byte[size];
+	DIE(!buff.frame);
+
+	buff.map = new byte[scr.pixs];
+	DIE(!buff.map);
+	std::memset(buff.map, 0, scr.pixs);
+#ifdef DEBUG
+	LOG("Enc init done.");
+#endif
+}
+
+enc::~enc(void) {
+	if (buff.prev) {
+		delete[] buff.prev;
+	}
+	if (buff.next) {
+		delete[] buff.next;
+	}
+	if (buff.map) {
+		delete[] buff.map;
+	}
+	if (buff.frame) {
+		delete[] buff.frame;
+	}
+}
+
+int
+enc::status(void) const {
+	return status_;
+}
+
+byte *
+enc::frame(const byte *ptr, size_t &len) {
+	len = 0;
+	RET_IF(status_ != 0, nullptr);
+
+	size_t ymax, xmax, px = 0, width, size, y, height;
+	byte *prev = buff.prev;
+	byte *next = buff.next;
+	byte  *map = buff.map;
+	byte *res  = buff.frame;
+	axis xy;
+
+	/**
+	 * Determining max height of the first column of a rectangle.
+	 */
+	auto find_y = [&](const byte *b, const size_t &y, rgb &buff) {
+		DIE(buff.height() > 1);
+		for (size_t i = 0; !buff.full() && i < y; i++) {
+			b += scr.x * scr.step;
+			BREAK_IF(!buff.eq(rgb(FMT(b, scr.fmt)), diff) || !buff.y_pp());
+		}
+	};
+
+	/**
+	 * Verification of column n+1 for height.
+	 */
+	auto same_y = [&](const byte *b, const size_t &y, rgb &buff) {
+		DIE(buff.height() < 1);
+		rgb tmp(FMT(b, scr.fmt), rgb::type::RECT);
+
+		for (size_t i = 0; !tmp.full() && i < y; i++) {
+			b += scr.x * scr.step;
+			BREAK_IF(tmp.height() == buff.height());
+			BREAK_IF(!tmp.eq(rgb(FMT(b, scr.fmt)), diff) || !tmp.y_pp());
+		}
+
+		return tmp.height() >= buff.height();
+	};
+
+	/**
+	 * Scanning a specified area, with the option to create a rect or a
+	 * line. The object that encompasses the greatest number of pixels
+	 * is selected.
+	 */
+	auto scan = [&](const byte *src, const byte *mp, rgb &line, rgb &rect) {
+		bool rok = false, lok = true;
+		size_t xlim = xmax;
+
+		if (xlim && ymax) {
+			find_y(src, ymax, rect);
+			rok = rect.height() > 1;
+			xlim--;
+		}
+
+		src += scr.step;
+		mp++;
+		for (size_t i = px + 1; i < scr.pixs; i++, src += scr.step) {
+			BREAK_IF(*mp || (!lok && !rok));
+			BREAK_IF(!line.eq(rgb(FMT(src, scr.fmt)), diff));
+			if (lok) {
+				lok = line.x_pp();
+			}
+			if (rok) {
+				xlim--;
+				rok = same_y(src, ymax, rect);
+				rok = rok ? rect.x_pp() && xlim : false;
+			}
+		}
+
+		return rect.total() > line.total();
+	};
+
+	/**
+	 * The main loop that iterates over all pixels, populating a map
+	 * of already-checked areas.
+	 */
+	for (; px < scr.pixs; px += width, map += width) {
+		std::memcpy(next, ptr, 3);
+		if (*map) {
+			width = 1;
+			*map  = 0;
+			ptr  += scr.step;
+			continue;
+		}
+
+		xmax = px / scr.x;
+		xmax = scr.x - (px - xmax * scr.x);
+		ymax = scr.y - px / scr.x - 1;
+
+		rgb line(FMT(ptr, scr.fmt), rgb::type::LINE);
+		rgb rect(FMT(ptr, scr.fmt), rgb::type::RECT);
+
+		if (scan(ptr, map, line, rect)) {
+			size   = rect.enc(res);
+			height = rect.height();
+			width  = rect.width();
+		}
+		else {
+			size   = line.enc(res);
+			height = line.height();
+			width  = line.width();
+		}
+		for (y = 1; y < height; y++) {
+			std::memset(&map[y * scr.x], 1, width);
+		}
+
+		ptr += width * scr.step;
+		res += size;
+		len += size;
+	}
+
+	fframe = false;
+	std::swap(buff.prev, buff.next);
+	return buff.frame;
+}
+
+#ifdef DEBUG
+void
+enc::info(void) const {
+	std::cout << "Encoder arguments:\n"
+			  << "\tInit status: " << status_ << "\n" 
+			  << "\tWidth: " << scr.x << "\n"
+			  << "\tHeight: " << scr.y << "\n"
+			  << "\tRGB diff: " << (int)diff << "\n"
+			  << "\tPixel step: " << scr.step << "\n"
+			  << "\tOutput mode: ";
+	switch (scr.fmt) {
+	case fmt::RGB: std::cout << "RGB\n";
+				   break;
+	case fmt::BGR: std::cout << "BGR\n";
+				   break;
+	default:	   std::cout << "Incorrect\n";
+	}
+}
+#endif
+
+}

@@ -1,0 +1,110 @@
+
+#include <iostream>
+#include <cstring>
+#include "vidless.h"
+#include "def.h"
+#include "rgb.h"
+#include "axis.h"
+
+namespace vidless {
+
+dec::dec(const dec::arg &arg) {
+	if (!arg.width) {
+		status_ = -1;
+	}
+	if (!arg.height) {
+		status_ = -2;
+	}
+
+	uint8_t num = arg.mode & 0x0C;
+	if (!num) {
+		status_ = -3;
+	}
+
+	scr.step = num == step::BIT32 ? 4 : 3;
+	num = arg.mode & 0x03;
+	if (!num) {
+		status_ = -4;
+	}
+	if (!arg.surf) {
+		status_ = -5;
+	}
+
+	RET_IF(status_ != 0);
+	scr.in = static_cast<fmt>(num);
+	scr.x  = arg.width;
+	scr.y  = arg.height;
+	surf   = arg.surf;
+
+	scr.pixs = scr.x * scr.y;
+	map = new byte[scr.pixs];
+	DIE(!map);
+	std::memset(map, 0, scr.pixs);
+#ifdef DEBUG
+	LOG("Dec init done.");
+#endif
+}
+
+dec::~dec(void) {
+	RET_IF(!map);
+	delete[] map;
+}
+
+int
+dec::status(void) const {
+	return status_;
+}
+
+void
+dec::frame(const byte *msg, const size_t &size) {
+	byte *buff = surf, *mptr = map;
+	size_t shift, num, x, y;
+	rgb block;
+	axis xy;
+
+	for (size_t i = 0; i < size; i += shift, msg += shift) {
+		if (axis::is_it(msg)) {
+			shift = xy.dec(msg);
+			buff += xy.height() * scr.x * scr.step;
+			buff += xy.width()  * scr.step;
+			continue;
+		}
+
+		for (; *mptr; mptr++, buff += scr.step);
+		shift = block.dec(msg);
+		for (x = 0; x < block.width(); x++, buff += scr.step, mptr++) {
+			for (y = 0; y < block.height(); y++) {
+				num = y * scr.x;
+				if (y && block.is_rect()) {
+					mptr[num] = 1;
+				}
+
+				num *= scr.step;
+				buff[  num] = block.red();
+				buff[++num] = block.green();
+				buff[++num] = block.blue();
+			}
+		}
+	}
+}
+
+#ifdef DEBUG
+void
+dec::info(void) const {
+	std::cout << "Decoder arguments:\n"
+			  << "\tInit status: " << status_ << "\n" 
+			  << "\tWidth: " << scr.x << "\n"
+			  << "\tHeight: " << scr.y << "\n"
+			  << "\tPixel step: " << scr.step << "\n"
+			  << "\tInput mode: ";
+	switch (scr.in) {
+	case fmt::RGB: std::cout << "RGB\n";
+				   break;
+	case fmt::BGR: std::cout << "BGR\n";
+				   break;
+	default:	   std::cout << "Incorrect\n";
+	}
+}
+#endif
+
+}
