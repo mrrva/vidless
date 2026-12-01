@@ -88,7 +88,7 @@ pal08(const byte *ptr, size_t &num, byte &r, byte &g, byte &b) {
 	uint8_t cid;
 	num = (buff & 0x30) >> 4;
 	cid =  buff & 0x0F;
-	uint32_t rgb24 = pal::rgb(cid);
+	uint32_t rgb24 = pal::colors[cid];
 	UINT32_TO_RGB24(rgb24, r, g, b);
 	num++;
 	return 1;
@@ -100,7 +100,7 @@ pal16(const byte *ptr, size_t &num, byte &r, byte &g, byte &b) {
 	uint8_t cid, mul = 0;
 	num = (buff & 0x1F80) >> 7;
 	cid =  buff & 0x007F;
-	uint32_t rgb24 = pal::rgb(cid);
+	uint32_t rgb24 = pal::colors[cid];
 	UINT32_TO_RGB24(rgb24, r, g, b);
 	num++;
 	return 2;
