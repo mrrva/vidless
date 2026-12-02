@@ -318,7 +318,7 @@ rgb::total(void) const {
 size_t
 rgb::enc(byte *buff) const {
 	if (is_rect()) {
-		RET_IF(y <   9 && x <  16 , rect::enc::r24(buff, x, y, r, g, b));
+		RET_IF(y <   9 && x <  17 , rect::enc::r24(buff, x, y, r, g, b));
 		return y < 129 && x < 129 ? rect::enc::r32(buff, x, y, r, g, b)
 								  : rect::enc::r40(buff, x, y, r, g, b);
 	}
@@ -326,7 +326,7 @@ rgb::enc(byte *buff) const {
 		uint32_t rgb24;
 		RGB24_TO_UINT32(r, g, b, rgb24);
 		uint8_t cid = pal::id(rgb24);
-		RET_IF(cid < 32 && x < 5, line::enc::pal08(buff, x, cid));
+		RET_IF(cid < 16 && x < 5, line::enc::pal08(buff, x, cid));
 		RET_IF(cid != pal::total, line::enc::pal16(buff, x, cid));
 	}
 
