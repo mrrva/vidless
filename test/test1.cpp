@@ -45,7 +45,7 @@ int main(int argc, char *argv[]) {
 	vidless::enc::arg arg0;
 	arg0.width  = w;
 	arg0.height = h;
-	arg0.diff   = 2;
+	arg0.diff   = 0;
 	arg0.mode   = vidless::fmt::RGB | vidless::step::BIT24;
 
 	size_t size;

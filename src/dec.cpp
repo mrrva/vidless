@@ -65,12 +65,14 @@ dec::frame(const byte *msg, const size_t &size) {
 	for (size_t i = 0; i < size; i += shift, msg += shift) {
 		if (axis::is_it(msg)) {
 			shift = xy.dec(msg);
-			buff += xy.height() * scr.x * scr.step;
-			buff += xy.width()  * scr.step;
+			y = xy.height() * scr.x;
+			x = xy.width();
+			buff += (x + y) * scr.step;
+			mptr +=  x + y;
 			continue;
 		}
 
-		for (; *mptr; mptr++, buff += scr.step);
+		for (; *mptr; *mptr = 0, mptr++, buff += scr.step);
 		shift = block.dec(msg);
 		for (x = 0; x < block.width(); x++, buff += scr.step, mptr++) {
 			for (y = 0; y < block.height(); y++) {
@@ -80,9 +82,11 @@ dec::frame(const byte *msg, const size_t &size) {
 				}
 
 				num *= scr.step;
-				buff[  num] = block.red();
+				buff[  num] = scr.in == fmt::RGB ? block.red()
+												 : block.blue();
 				buff[++num] = block.green();
-				buff[++num] = block.blue();
+				buff[++num] = scr.in == fmt::RGB ? block.blue()
+												 : block.red();
 			}
 		}
 	}

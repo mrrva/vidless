@@ -7,26 +7,27 @@
 #include "def.h"
 #include "pal.h"
 
-#define RGB24_TO_UINT32(r, g, b, buff)	\
-	buff = 0;							\
-	buff = (((uint32_t)(r)) << 16)		\
-		 | (((uint32_t)(g)) << 8) | b;
+#define RGB24_TO_UINT32(r, g, b, buff)		\
+	buff = 0;								\
+	buff = (((uint32_t)(r * 15)) << 16)		\
+		 | (((uint32_t)(g * 15)) <<  8)		\
+		 | (b * 15);
 
-#define UINT32_TO_RGB24(buff, r, g, b)	\
-	(r) = ((buff) & 0xFF0000) >> 16;	\
-	(g) = ((buff) & 0x00FF00) >>  8;	\
-	(b) =  (buff) & 0x0000FF;
+#define UINT32_TO_RGB24(buff, r, g, b)		\
+	(r) = (((buff) & 0xFF0000) >> 16) / 15;	\
+	(g) = (((buff) & 0x00FF00) >>  8) / 15;	\
+	(b) = ((buff) & 0x0000FF)		  / 15;
 
-#define RGB12_TO_RGB24(buff, r, g, b)	 \
-	(r) = (((buff) & 0x0F00) >> 8) * 15; \
-	(g) = (((buff) & 0x00F0) >> 4) * 15; \
-	(b) =  ((buff) & 0x000F)	   * 15;
+#define RGB12_TO_RGB24(buff, r, g, b)	 	\
+	(r) = (((buff) & 0x0F00) >> 8); 		\
+	(g) = (((buff) & 0x00F0) >> 4); 		\
+	(b) =  ((buff) & 0x000F);
 
-#define RGB24_TO_RGB12(r, g, b, buff)	 \
-	buff = 0;							 \
-	buff = (((r / 15) & 0x0F) << 8)		 \
-		 | (((g / 15) & 0x0F) << 4)		 \
-		 |  ((b / 15) & 0x0F);
+#define RGB24_TO_RGB12(r, g, b, buff)	 	\
+	buff = 0;								\
+	buff = (((r) & 0x0F) << 8)			 	\
+		 | (((g) & 0x0F) << 4)		 		\
+		 |  ((b) & 0x0F);
 
 #if !defined(htonll)
 #if __BIG_ENDIAN__
@@ -88,8 +89,7 @@ pal08(const byte *ptr, size_t &num, byte &r, byte &g, byte &b) {
 	uint8_t cid;
 	num = (buff & 0x30) >> 4;
 	cid =  buff & 0x0F;
-	uint32_t rgb24 = pal::colors[cid];
-	UINT32_TO_RGB24(rgb24, r, g, b);
+	UINT32_TO_RGB24(pal::colors[cid], r, g, b);
 	num++;
 	return 1;
 }
@@ -100,8 +100,7 @@ pal16(const byte *ptr, size_t &num, byte &r, byte &g, byte &b) {
 	uint8_t cid, mul = 0;
 	num = (buff & 0x1F80) >> 7;
 	cid =  buff & 0x007F;
-	uint32_t rgb24 = pal::colors[cid];
-	UINT32_TO_RGB24(rgb24, r, g, b);
+	UINT32_TO_RGB24(pal::colors[cid], r, g, b);
 	num++;
 	return 2;
 }
@@ -222,9 +221,9 @@ rgb::rgb(const rgb &arg) {
 }
 
 rgb::rgb(byte a, byte c, byte d, rgb::type e) {
-	r = static_cast<byte>((a / 255.) * 220 + 16);
-	g = static_cast<byte>((c / 255.) * 220 + 16);
-	b = static_cast<byte>((d / 255.) * 220 + 16);
+	r = static_cast<byte>((a / 255.) * 220 + 16) / 15;
+	g = static_cast<byte>((c / 255.) * 220 + 16) / 15;
+	b = static_cast<byte>((d / 255.) * 220 + 16) / 15;
 	x = 1;
 	y = 1;
 	mode = e;
@@ -282,17 +281,17 @@ rgb::is_rect(void) const {
 
 byte
 rgb::red(void) const {
-	return r;
+	return r * 15;
 }
 
 byte
 rgb::green(void) const {
-	return g;
+	return g * 15;
 }
 
 byte
 rgb::blue(void) const {
-	return b;
+	return b * 15;
 }
 
 size_t
@@ -319,7 +318,7 @@ rgb::total(void) const {
 size_t
 rgb::enc(byte *buff) const {
 	if (is_rect()) {
-		RET_IF(y <   9 && x <  17 , rect::enc::r24(buff, x, y, r, g, b));
+		RET_IF(y <   9 && x <  16 , rect::enc::r24(buff, x, y, r, g, b));
 		return y < 129 && x < 129 ? rect::enc::r32(buff, x, y, r, g, b)
 								  : rect::enc::r40(buff, x, y, r, g, b);
 	}
