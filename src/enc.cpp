@@ -147,9 +147,12 @@ enc::frame(const byte *ptr, size_t &len) {
 	 * The main loop that iterates over all pixels, populating a map
 	 * of already-checked areas.
 	 */
-	for (; px < scr.pixs; px += width, map += width) {
+	for (; px < scr.pixs; px += width, map += width, prev += scr.step) {
 		std::memcpy(next, ptr, scr.step);
+		next += scr.step;
 		if (!fframe && std::memcmp(ptr, prev, scr.step) == 0) {
+			ptr += scr.step;
+			width = 1;
 			skip++;
 			continue;
 		}
