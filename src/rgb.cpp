@@ -11,12 +11,12 @@
 	buff = 0;								\
 	buff = (((uint32_t)(r * 15)) << 16)		\
 		 | (((uint32_t)(g * 15)) <<  8)		\
-		 | (b * 15);
+		 | 			   (b * 15);
 
 #define UINT32_TO_RGB24(buff, r, g, b)		\
 	(r) = (((buff) & 0xFF0000) >> 16) / 15;	\
 	(g) = (((buff) & 0x00FF00) >>  8) / 15;	\
-	(b) = ((buff) & 0x0000FF)		  / 15;
+	(b) =  ((buff) & 0x0000FF)		  / 15;
 
 #define RGB12_TO_RGB24(buff, r, g, b)	 	\
 	(r) = (((buff) & 0x0F00) >> 8); 		\

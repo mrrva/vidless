@@ -82,7 +82,7 @@ enc::frame(const byte *ptr, size_t &len) {
 	len = 0;
 	RET_IF(status_ != 0, nullptr);
 
-	size_t ymax, xmax, px = 0, width, size, y, height;
+	size_t px = 0, width, size, y, height;
 	byte *prev = buff.prev;
 	byte *next = buff.next;
 	byte  *map = buff.map;
@@ -121,28 +121,23 @@ enc::frame(const byte *ptr, size_t &len) {
 	 * line. The object that encompasses the greatest number of pixels
 	 * is selected.
 	 */
-	auto scan = [&](const byte *src, const byte *mp, rgb &line, rgb &rect) {
+	auto scan = [&](const byte *src, rgb &line, rgb &rect) {
+		size_t rows = scr.y - px / scr.x - 1;
 		bool rok = false, lok = true;
-		size_t xlim = xmax;
-
-		if (xlim && ymax) {
-			find_y(src, ymax, rect);
+		if (rows) {
+			find_y(src, rows, rect);
 			rok = rect.height() > 1;
-			xlim--;
 		}
 
 		src += scr.step;
-		mp++;
-		for (size_t i = px + 1; i < scr.pixs; i++, src += scr.step) {
-			BREAK_IF(*mp || (!lok && !rok));
+		for (size_t i = px + 1; i < scr.pixs && (lok || rok); i++, src += scr.step) {
 			BREAK_IF(!line.eq(rgb(FMT(src, scr.fmt)), diff));
 			if (lok) {
 				lok = line.x_pp();
 			}
 			if (rok) {
-				xlim--;
-				rok = same_y(src, ymax, rect);
-				rok = rok ? rect.x_pp() && xlim : false;
+				rows = (scr.pixs - 1 - i) / scr.x;
+				rok = same_y(src, rows, rect) && rect.width() < scr.x && rect.x_pp();
 			}
 		}
 
@@ -162,14 +157,9 @@ enc::frame(const byte *ptr, size_t &len) {
 			continue;
 		}
 
-		xmax = px / scr.x;
-		xmax = scr.x - (px - xmax * scr.x);
-		ymax = scr.y - px / scr.x - 1;
-
 		rgb line(FMT(ptr, scr.fmt), rgb::type::LINE);
 		rgb rect(FMT(ptr, scr.fmt), rgb::type::RECT);
-
-		if (scan(ptr, map, line, rect)) {
+		if (scan(ptr, line, rect)) {
 			size   = rect.enc(res);
 			height = rect.height();
 			width  = rect.width();
@@ -183,6 +173,7 @@ enc::frame(const byte *ptr, size_t &len) {
 			std::memset(&map[y * scr.x], 1, width);
 		}
 
+		std::memset(map, 0, width); 
 		ptr += width * scr.step;
 		res += size;
 		len += size;
