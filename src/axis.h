@@ -51,8 +51,8 @@ enum type {
 #endif
 
 protected:
-	size_t num = 0;
-	axis::type mode;
+	size_t num = 1;
+	axis::type mode = axis::type::X;
 };
 
 }

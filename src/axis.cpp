@@ -51,7 +51,7 @@ a16(const byte *ptr, size_t &num, axis::type &type) {
 	num  = buff & 0x0FFF;
 	type = buff & 0x1000 ? axis::type::Y : axis::type::X;
 	num++;
-	return 1;
+	return 2;
 }
 
 inline size_t
@@ -62,7 +62,7 @@ a24(const byte *ptr, size_t &num, axis::type &type) {
 	num  = (buff & 0xFFFFF00) >> 8;
 	type = buff & 0x10000000 ? axis::type::Y : axis::type::X;
 	num++;
-	return 1;
+	return 3;
 }
 
 }

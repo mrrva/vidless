@@ -82,12 +82,11 @@ enc::frame(const byte *ptr, size_t &len) {
 	len = 0;
 	RET_IF(status_ != 0, nullptr);
 
-	size_t px = 0, width, size, y, height;
+	size_t px = 0, width, size, y, height, skip = 0;
 	byte *prev = buff.prev;
 	byte *next = buff.next;
 	byte  *map = buff.map;
 	byte *res  = buff.frame;
-	axis xy;
 
 	/**
 	 * Determining max height of the first column of a rectangle.
@@ -149,14 +148,30 @@ enc::frame(const byte *ptr, size_t &len) {
 	 * of already-checked areas.
 	 */
 	for (; px < scr.pixs; px += width, map += width) {
-		std::memcpy(next, ptr, 3);
-		/*if (fframe) {
-			NEXT_IF(std::memcmp(ptr, ));
-		}*/
+		std::memcpy(next, ptr, scr.step);
+		if (!fframe && std::memcmp(ptr, prev, scr.step) == 0) {
+			skip++;
+			continue;
+		}
+		if (skip >= scr.x) {
+			y = skip / scr.x;
+			axis xy(y, axis::type::Y);
+			skip -= y * scr.x;
+			size  = xy.enc(res);
+			res  += size;
+			len  += size;
+		}
+		if (skip) {
+			axis xy(skip, axis::type::X);
+			skip = 0;
+			size = xy.enc(res);
+			res += size;
+			len += size;
+		}
 		if (*map) {
 			width = 1;
 			*map  = 0;
-			ptr  += scr.step;
+			ptr += scr.step;
 			continue;
 		}
 
