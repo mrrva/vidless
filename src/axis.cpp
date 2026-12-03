@@ -5,16 +5,84 @@
 #include "rgb.h"
 
 namespace vidless {
+namespace {
+
+namespace encode {
+
+inline size_t
+a08(byte *ptr, const size_t &num, axis::type type) {
+	uint8_t &buff = *reinterpret_cast<uint8_t *>(ptr);
+	buff = (type == axis::type::Y ? 0xA0 : 0x80) | ((num - 1) & 0x1F);
+	return 1;
+}
+
+inline size_t
+a16(byte *ptr, const size_t &num, axis::type type) {
+	uint16_t &buff = *reinterpret_cast<uint16_t *>(ptr);
+	buff = (type == axis::type::Y ? 0xD000 : 0xC000) | ((num - 1) & 0xFFF);
+	buff = htons(buff);
+	return 2;
+}
+
+inline size_t
+a24(byte *ptr, const size_t &num, axis::type type) {
+	uint32_t &buff = *reinterpret_cast<uint32_t *>(ptr);
+	buff = (type == axis::type::Y ? 0xF0000000 : 0xE0000000) | (((num - 1) & 0xFFFFF) << 8);
+	buff = htonl(buff);
+	return 3;
+}
+
+}
+
+namespace decode {
+
+inline size_t
+a08(const byte *ptr, size_t &num, axis::type &type) {
+	const uint8_t &buff = *reinterpret_cast<const uint8_t *>(ptr);
+	num  = buff & 0x1F;
+	type = buff & 0x20 ? axis::type::Y : axis::type::X;
+	num++;
+	return 1;
+}
+
+inline size_t
+a16(const byte *ptr, size_t &num, axis::type &type) {
+	const uint16_t buff = ntohs(*reinterpret_cast<const uint16_t *>(ptr));
+	num  = buff & 0x0FFF;
+	type = buff & 0x1000 ? axis::type::Y : axis::type::X;
+	num++;
+	return 1;
+}
+
+inline size_t
+a24(const byte *ptr, size_t &num, axis::type &type) {
+	uint32_t buff = 0;
+	std::memcpy(&buff, ptr, 3);
+	buff = ntohl(buff);
+	num  = (buff & 0xFFFFF00) >> 8;
+	type = buff & 0x10000000 ? axis::type::Y : axis::type::X;
+	num++;
+	return 1;
+}
+
+}
+}
+
+axis::axis(const size_t &val, axis::type tp) {
+	DIE(!val);
+	num = val;
+	mode = tp;
+}
 
 void
 axis::operator=(const axis &arg) {
-	x = arg.x;
-	y = arg.y;
+	num  = arg.num;
+	mode = arg.mode;
 }
 
 bool
 axis::operator==(const axis &arg) const {
-	return arg.x == x && arg.y == y;
+	return arg.num == num && arg.mode == mode;
 }
 
 bool
@@ -23,38 +91,38 @@ axis::operator!=(const axis &arg) const {
 }
 
 bool
-axis::x_pp(void) {
-	return false;
-}
-
-bool
-axis::y_pp(void) {
-	return false;
-}
-
-bool
 axis::full(void) const {
-	return true;
+	return num >= 1048576;
+}
+
+bool
+axis::is_y(void) const {
+	return mode == axis::type::Y;
+}
+
+bool
+axis::is_x(void) const {
+	return mode == axis::type::X;
 }
 
 size_t
-axis::width(void) const {
-	return x;
+axis::value(void) const {
+	return num;
 }
 
 size_t
-axis::height(void) const {
-	return y;
+axis::enc(byte *buff) const {
+	RET_IF(num <   33 , encode::a08(buff, num, mode));
+	return num < 4097 ? encode::a16(buff, num, mode)
+					  : encode::a24(buff, num, mode);
 }
 
 size_t
-axis::enc(byte *) const {
-	return 0;
-}
-
-size_t
-axis::dec(const byte *) {
-	return 0;
+axis::dec(const byte *from) {
+	byte head = *from & 0xE0;
+	RET_IF(head == 0xE0, decode::a24(from, num, mode));
+	RET_IF(head == 0xC0, decode::a16(from, num, mode));
+	return decode::a08(from, num, mode);
 }
 
 bool
@@ -62,21 +130,13 @@ axis::is_it(const byte *ptr) {
 	return !rgb::is_it(ptr);
 }
 
-bool
-axis::x_full(void) const {
-	return true;
-}
-
-bool
-axis::y_full(void) const {
-	return true;
-}
-
 #ifdef DEBUG
 
 void
 axis::info(void) const {
-	
+	std::cout << "Axis data:\n"
+			  << "\tValue: " << num << "\n"
+			  << "\tMode: " << (is_y() ? "Y" : "X") << "\n";
 }
 
 #endif

@@ -67,8 +67,9 @@ vcpkg_installed/
 Testing/
 .cache/
 
-test0
-test1
+rgb
+view
+axis
 
 .DS_Store
 *.ppm

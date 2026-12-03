@@ -122,10 +122,10 @@ enc::frame(const byte *ptr, size_t &len) {
 	 * is selected.
 	 */
 	auto scan = [&](const byte *src, rgb &line, rgb &rect) {
-		size_t rows = scr.y - px / scr.x - 1;
+		size_t y = scr.y - px / scr.x - 1;
 		bool rok = false, lok = true;
-		if (rows) {
-			find_y(src, rows, rect);
+		if (y) {
+			find_y(src, y, rect);
 			rok = rect.height() > 1;
 		}
 
@@ -136,8 +136,8 @@ enc::frame(const byte *ptr, size_t &len) {
 				lok = line.x_pp();
 			}
 			if (rok) {
-				rows = (scr.pixs - 1 - i) / scr.x;
-				rok = same_y(src, rows, rect) && rect.width() < scr.x && rect.x_pp();
+				y = (scr.pixs - 1 - i) / scr.x;
+				rok = same_y(src, y, rect) && rect.width() < scr.x && rect.x_pp();
 			}
 		}
 
@@ -150,6 +150,9 @@ enc::frame(const byte *ptr, size_t &len) {
 	 */
 	for (; px < scr.pixs; px += width, map += width) {
 		std::memcpy(next, ptr, 3);
+		/*if (fframe) {
+			NEXT_IF(std::memcmp(ptr, ));
+		}*/
 		if (*map) {
 			width = 1;
 			*map  = 0;

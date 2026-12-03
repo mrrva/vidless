@@ -7,7 +7,13 @@ namespace vidless {
 
 class axis {
 public:
+enum type {
+	X, Y
+};
+
 	axis(void) { }
+
+	axis(const size_t &, axis::type);
 
 	void
 	operator=(const axis &);
@@ -19,19 +25,16 @@ public:
 	operator!=(const axis &) const;
 
 	bool
-	x_pp(void);
-
-	bool
-	y_pp(void);
-
-	bool
 	full(void) const;
 
-	size_t
-	width(void) const;
+	bool
+	is_y(void) const;
+
+	bool
+	is_x(void) const;
 
 	size_t
-	height(void) const;
+	value(void) const;
 
 	size_t
 	enc(byte *) const;
@@ -47,15 +50,9 @@ public:
 	info(void) const;
 #endif
 
-private:
-	bool
-	x_full(void) const;
-
-	bool
-	y_full(void) const;
-
 protected:
-	size_t x = 0, y = 0;
+	size_t num = 0;
+	axis::type mode;
 };
 
 }

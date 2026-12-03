@@ -42,7 +42,7 @@
 namespace vidless {
 namespace {
 namespace line {
-namespace enc {
+namespace encode {
 
 inline size_t
 pal08(byte *ptr, const size_t &num, uint8_t cid) {
@@ -81,7 +81,7 @@ l32(byte *ptr, const size_t &num, byte r, byte g, byte b) {
 
 }
 
-namespace dec {
+namespace decode {
 
 inline size_t
 pal08(const byte *ptr, size_t &num, byte &r, byte &g, byte &b) {
@@ -133,7 +133,7 @@ l32(const byte *ptr, size_t &num, byte &r, byte &g, byte &b) {
 }
 
 namespace rect {
-namespace enc {
+namespace encode {
 
 inline size_t
 r24(byte *ptr, const size_t &x, const size_t &y, byte r, byte g, byte b) {
@@ -167,7 +167,7 @@ r40(byte *ptr, const size_t &x, const size_t &y, byte r, byte g, byte b) {
 
 }
 
-namespace dec {
+namespace decode {
 
 inline size_t
 r24(const byte *ptr, size_t &x, size_t &y, byte &r, byte &g, byte &b) {
@@ -318,20 +318,20 @@ rgb::total(void) const {
 size_t
 rgb::enc(byte *buff) const {
 	if (is_rect()) {
-		RET_IF(y <   9 && x <  17 , rect::enc::r24(buff, x, y, r, g, b));
-		return y < 129 && x < 129 ? rect::enc::r32(buff, x, y, r, g, b)
-								  : rect::enc::r40(buff, x, y, r, g, b);
+		RET_IF(y <   9 && x <  17 , rect::encode::r24(buff, x, y, r, g, b));
+		return y < 129 && x < 129 ? rect::encode::r32(buff, x, y, r, g, b)
+								  : rect::encode::r40(buff, x, y, r, g, b);
 	}
 	if (x < 65) {
 		uint32_t rgb24;
 		RGB24_TO_UINT32(r, g, b, rgb24);
 		uint8_t cid = pal::id(rgb24);
-		RET_IF(cid < 16 && x < 5, line::enc::pal08(buff, x, cid));
-		RET_IF(cid != pal::total, line::enc::pal16(buff, x, cid));
+		RET_IF(cid < 16 && x < 5, line::encode::pal08(buff, x, cid));
+		RET_IF(cid != pal::total, line::encode::pal16(buff, x, cid));
 	}
 
-	return x < 129 ? line::enc::l24(buff, x, r, g, b)
-				   : line::enc::l32(buff, x, r, g, b);
+	return x < 129 ? line::encode::l24(buff, x, r, g, b)
+				   : line::encode::l32(buff, x, r, g, b);
 }
 
 size_t
@@ -341,22 +341,22 @@ rgb::dec(const byte *from) {
 
 	// 40 bit rect.
 	head &= 0xFC;
-	RET_IF(head == 0xFC, rect::dec::r40(from, x, y, r, g, b));
+	RET_IF(head == 0xFC, rect::decode::r40(from, x, y, r, g, b));
 
 	// 32 bit blocks.
 	head &= 0xF8;
-	RET_IF(head == 0xF8, rect::dec::r32(from, x, y, r, g, b));
-	RET_IF(head == 0xF0, line::dec::l32(from, x, r,    g, b));
+	RET_IF(head == 0xF8, rect::decode::r32(from, x, y, r, g, b));
+	RET_IF(head == 0xF0, line::decode::l32(from, x, r,    g, b));
 
 	// 24 bit blocks.
 	head &= 0xE8;
-	RET_IF(head == 0xE8, rect::dec::r24(from, x, y, r, g, b));
-	RET_IF(head == 0xE0, line::dec::l24(from, x,	r, g, b));
+	RET_IF(head == 0xE8, rect::decode::r24(from, x, y, r, g, b));
+	RET_IF(head == 0xE0, line::decode::l24(from, x,    r, g, b));
 
 	// 8 bit blocks.
 	head &= 0xC0;
-	return head == 0xC0 ? line::dec::pal16(from, x, r, g, b)
-						: line::dec::pal08(from, x, r, g, b);
+	return head == 0xC0 ? line::decode::pal16(from, x, r, g, b)
+						: line::decode::pal08(from, x, r, g, b);
 }
 
 bool
