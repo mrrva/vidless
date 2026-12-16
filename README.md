@@ -39,6 +39,9 @@ auto *dec  = new vidless::dec(arg);
 dec->frame(msg, size);
 ```
 
+# Example of compression
+<p align="center"><img src="/docs/example.png"></p>
+
 # Features
 You can find a full description of how the algorithm works in the [docs](./examples/).
 
@@ -50,7 +53,4 @@ There are three types of objects in the codec: rectangle, line, and axis. Detail
 * <i><b>Rectangle</b></i> – encodes an area with a specified color along the X and Y axes; one such block can occupy `24`, `32`, or `40` bits, depending on the size of the area being encoded. This object can also encode a line along the `Y-axis`.
 * <i><b>Line</b></i> – encodes a line along the `X-axi`s and can occupy `8`, `16`, `24`, or `32` bits, depending on the length of the line or the color being encoded (i.e., whether the color is present in the color palette).
 * <i><b>Axis</b></i> – encodes a shift in the origin point for a frame. This is used in the second and subsequent frames. The codec determines how the current frame has changed relative to the previous one and encodes the shift, avoiding the need to redraw areas that remain the same.
-
-# Example of compression
-<p align="center"><img src="/docs/example.png"></p>
 
