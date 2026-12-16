@@ -14,6 +14,8 @@ enum type {
 
 	rgb(byte r = 0, byte g = 0, byte b = 0, rgb::type t = rgb::type::LINE);
 
+	rgb(const byte *ptr, rgb::type t = rgb::type::LINE);
+
 	void
 	operator=(const rgb &);
 

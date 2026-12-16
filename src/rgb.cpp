@@ -229,6 +229,15 @@ rgb::rgb(byte a, byte c, byte d, rgb::type e) {
 	mode = e;
 }
 
+rgb::rgb(const byte *ptr, rgb::type e) {
+	r = static_cast<byte>((ptr[0] / 255.) * 220 + 16) / 15;
+	g = static_cast<byte>((ptr[1] / 255.) * 220 + 16) / 15;
+	b = static_cast<byte>((ptr[2] / 255.) * 220 + 16) / 15;
+	x = 1;
+	y = 1;
+	mode = e;
+}
+
 void
 rgb::operator=(const rgb &arg) {
 	mode = arg.mode;

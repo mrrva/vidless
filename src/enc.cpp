@@ -158,7 +158,7 @@ enc::frame(const byte *ptr, size_t &len) {
 			*map  = 0;
 			continue;
 		}
-		if (!fframe && std::memcmp(ptr, prev, scr.step) == 0) {
+		if (!fframe && rgb(ptr) == rgb(prev)) {
 			width = 1;
 			skip++;
 			continue;
