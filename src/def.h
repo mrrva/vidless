@@ -17,6 +17,11 @@
 		break;												\
 	}
 
+#define NEXT_IF(cond)										\
+	if ((cond)) {											\
+		continue;											\
+	}
+
 #define LOG(txt)											\
 	std::cout << "[VidLess] " << txt << "\n";				\
 

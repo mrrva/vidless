@@ -112,11 +112,10 @@ enc::frame(const byte *ptr, size_t &len) {
 			BREAK_IF(!tmp.eq(rgb(FMT(b, scr.fmt)), diff) || !tmp.y_pp());
 		}
 		
-		RET_IF(tmp.height() >= buff.height(), true);
-		RET_IF(tmp.height() == 1, false);
-		RET_IF((buff.width() + 1) * tmp.height() < buff.total(), false);
-		buff.new_height(tmp.height());
-		return true;
+		RET_IF(tmp.height() >= buff.height(), buff.height());
+		RET_IF(tmp.height() == 1, size_t{0});
+		RET_IF((buff.width() + 1) * tmp.height() < buff.total(), size_t{0});
+		return tmp.height();
 	};
 
 	/**
@@ -125,7 +124,7 @@ enc::frame(const byte *ptr, size_t &len) {
 	 * is selected.
 	 */
 	auto scan = [&](const byte *src, rgb &line, rgb &rect) {
-		size_t y = scr.y - px / scr.x - 1;
+		size_t y = scr.y - px / scr.x - 1, newy;
 		bool rok = false, lok = true;
 		if (y) {
 			find_y(src, y, rect);
@@ -140,7 +139,12 @@ enc::frame(const byte *ptr, size_t &len) {
 			}
 			if (rok) {
 				y = (scr.pixs - 1 - i) / scr.x;
-				rok = next_y(src, y, rect) && rect.width() < scr.x && rect.x_pp();
+				newy = next_y(src, y, rect);
+				rok = newy && rect.width() < scr.x;
+				NEXT_IF(!rok);
+				rok = rect.x_pp();
+				NEXT_IF(!rok);
+				rect.new_height(newy);
 			}
 		}
 
