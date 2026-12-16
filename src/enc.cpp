@@ -102,8 +102,8 @@ enc::frame(const byte *ptr, size_t &len) {
 	/**
 	 * Verification of column n+1 for height.
 	 */
-	auto same_y = [&](const byte *b, const size_t &y, rgb &buff) {
-		DIE(buff.height() < 1);
+	auto next_y = [&](const byte *b, const size_t &y, rgb &buff) {
+		DIE(buff.height() <= 1);
 		rgb tmp(FMT(b, scr.fmt), rgb::type::RECT);
 
 		for (size_t i = 0; !tmp.full() && i < y; i++) {
@@ -111,8 +111,12 @@ enc::frame(const byte *ptr, size_t &len) {
 			BREAK_IF(tmp.height() == buff.height());
 			BREAK_IF(!tmp.eq(rgb(FMT(b, scr.fmt)), diff) || !tmp.y_pp());
 		}
-
-		return tmp.height() >= buff.height();
+		
+		RET_IF(tmp.height() >= buff.height(), true);
+		RET_IF(tmp.height() == 1, false);
+		RET_IF((buff.width() + 1) * tmp.height() < buff.total(), false);
+		buff.new_height(tmp.height());
+		return true;
 	};
 
 	/**
@@ -136,7 +140,7 @@ enc::frame(const byte *ptr, size_t &len) {
 			}
 			if (rok) {
 				y = (scr.pixs - 1 - i) / scr.x;
-				rok = same_y(src, y, rect) && rect.width() < scr.x && rect.x_pp();
+				rok = next_y(src, y, rect) && rect.width() < scr.x && rect.x_pp();
 			}
 		}
 

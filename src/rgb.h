@@ -31,6 +31,9 @@ enum type {
 	bool
 	y_pp(void);
 
+	void
+	new_height(const size_t &);
+
 	bool
 	full(void) const;
 

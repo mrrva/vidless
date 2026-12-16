@@ -273,6 +273,11 @@ rgb::y_pp(void) {
 	return true;
 }
 
+void
+rgb::new_height(const size_t &newy) {
+	y = newy;
+}
+
 bool
 rgb::full(void) const {
 	return x_full() || y_full();
