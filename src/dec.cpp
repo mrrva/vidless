@@ -65,12 +65,11 @@ dec::frame(const byte *msg, const size_t &size) {
 	for (size_t i = 0; i < size; i += shift, msg += shift) {
 		if (axis::is_it(msg)) {
 			shift = xy.dec(msg);
-			x = xy.is_x() ? xy.value() : 0;
-			y = xy.is_y() ? xy.value() * scr.x : 0;
-			num = x + y;
-			for (skip = 0; skip < num; skip   += *mptr ? 0 : 1,
-									   *mptr++ = 0,
-									   buff   += scr.step);
+			num   = xy.is_x() ? xy.value() : 0;
+			num  += xy.is_y() ? xy.value() * scr.x : 0;
+			for (skip = 0; skip < num; skip += *mptr ? 0 : 1,
+									   buff += scr.step,
+									   *mptr++ = 0);
 			continue;
 		}
 
