@@ -112,10 +112,9 @@ enc::frame(const byte *ptr, size_t &len) {
 			BREAK_IF(!tmp.eq(rgb(FMT(b, scr.fmt)), diff) || !tmp.y_pp());
 		}
 		
-		RET_IF(tmp.height() >= buff.height(), buff.height());
-		RET_IF(tmp.height() == 1, size_t{0});
-		RET_IF((buff.width() + 1) * tmp.height() < buff.total(), size_t{0});
-		return tmp.height();
+		size_t newy = tmp.height();
+		RET_IF(newy == buff.height() || newy == 1, newy);
+		return buff.total() > (buff.width() + 1) * newy ? 0 : newy;
 	};
 
 	/**
@@ -140,9 +139,7 @@ enc::frame(const byte *ptr, size_t &len) {
 			if (rok) {
 				y = (scr.pixs - 1 - i) / scr.x;
 				newy = next_y(src, y, rect);
-				rok = newy && rect.width() < scr.x;
-				NEXT_IF(!rok);
-				rok = rect.x_pp();
+				rok = newy > 1 && rect.x_pp();
 				NEXT_IF(!rok);
 				rect.new_height(newy);
 			}

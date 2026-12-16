@@ -275,6 +275,7 @@ rgb::y_pp(void) {
 
 void
 rgb::new_height(const size_t &newy) {
+	DIE(!newy);
 	y = newy;
 }
 
