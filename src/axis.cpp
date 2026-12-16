@@ -12,14 +12,14 @@ namespace encode {
 inline size_t
 a08(byte *ptr, const size_t &num, axis::type type) {
 	uint8_t &buff = *reinterpret_cast<uint8_t *>(ptr);
-	buff = (type == axis::type::Y ? 0xA0 : 0x80) | ((num - 1) & 0x1F);
+	buff = (type == axis::type::Y ? 0x20 : 0x00) | ((num - 1) & 0x1F);
 	return 1;
 }
 
 inline size_t
 a16(byte *ptr, const size_t &num, axis::type type) {
 	uint16_t &buff = *reinterpret_cast<uint16_t *>(ptr);
-	buff = (type == axis::type::Y ? 0xD000 : 0xC000) | ((num - 1) & 0xFFF);
+	buff = (type == axis::type::Y ? 0x5000 : 0x4000) | ((num - 1) & 0xFFF);
 	buff = htons(buff);
 	return 2;
 }
@@ -27,7 +27,7 @@ a16(byte *ptr, const size_t &num, axis::type type) {
 inline size_t
 a24(byte *ptr, const size_t &num, axis::type type) {
 	uint32_t &buff = *reinterpret_cast<uint32_t *>(ptr);
-	buff = (type == axis::type::Y ? 0xF0000000 : 0xE0000000) | (((num - 1) & 0xFFFFF) << 8);
+	buff = (type == axis::type::Y ? 0x70000000 : 0x60000000) | (((num - 1) & 0xFFFFF) << 8);
 	buff = htonl(buff);
 	return 3;
 }
@@ -60,7 +60,7 @@ a24(const byte *ptr, size_t &num, axis::type &type) {
 	std::memcpy(&buff, ptr, 3);
 	buff = ntohl(buff);
 	num  = (buff & 0xFFFFF00) >> 8;
-	type = buff & 0x10000000 ? axis::type::Y : axis::type::X;
+	type =  buff & 0x10000000 ? axis::type::Y : axis::type::X;
 	num++;
 	return 3;
 }
@@ -119,9 +119,9 @@ axis::enc(byte *buff) const {
 
 size_t
 axis::dec(const byte *from) {
-	byte head = *from & 0xE0;
-	RET_IF(head == 0xE0, decode::a24(from, num, mode));
-	RET_IF(head == 0xC0, decode::a16(from, num, mode));
+	byte head = *from & 0x60;
+	RET_IF(head == 0x60, decode::a24(from, num, mode));
+	RET_IF(head == 0x40, decode::a16(from, num, mode));
 	return decode::a08(from, num, mode);
 }
 

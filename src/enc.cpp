@@ -86,7 +86,7 @@ enc::frame(const byte *ptr, size_t &len) {
 	byte *prev = buff.prev;
 	byte *next = buff.next;
 	byte  *map = buff.map;
-	byte *res  = buff.frame;
+	byte  *res = buff.frame;
 
 	/**
 	 * Determining max height of the first column of a rectangle.
@@ -147,11 +147,18 @@ enc::frame(const byte *ptr, size_t &len) {
 	 * The main loop that iterates over all pixels, populating a map
 	 * of already-checked areas.
 	 */
-	for (; px < scr.pixs; px += width, map += width, prev += scr.step) {
+	for (; px < scr.pixs; px   += width,
+						  map  += width,
+						  prev += width * scr.step,
+						  next += width * scr.step,
+						  ptr  += width * scr.step) {
 		std::memcpy(next, ptr, scr.step);
-		next += scr.step;
+		if (*map) {
+			width = 1;
+			*map  = 0;
+			continue;
+		}
 		if (!fframe && std::memcmp(ptr, prev, scr.step) == 0) {
-			ptr += scr.step;
 			width = 1;
 			skip++;
 			continue;
@@ -171,12 +178,6 @@ enc::frame(const byte *ptr, size_t &len) {
 			res += size;
 			len += size;
 		}
-		if (*map) {
-			width = 1;
-			*map  = 0;
-			ptr += scr.step;
-			continue;
-		}
 
 		rgb line(FMT(ptr, scr.fmt), rgb::type::LINE);
 		rgb rect(FMT(ptr, scr.fmt), rgb::type::RECT);
@@ -194,8 +195,8 @@ enc::frame(const byte *ptr, size_t &len) {
 			std::memset(&map[y * scr.x], 1, width);
 		}
 
-		std::memset(map, 0, width); 
-		ptr += width * scr.step;
+		std::memset(map, 0, width);
+		std::memcpy(next, ptr, scr.step * width);
 		res += size;
 		len += size;
 	}

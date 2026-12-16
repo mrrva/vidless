@@ -58,7 +58,7 @@ dec::status(void) const {
 void
 dec::frame(const byte *msg, const size_t &size) {
 	byte *buff = surf, *mptr = map;
-	size_t shift, num, x, y;
+	size_t shift, num, x, y, skip;
 	rgb block;
 	axis xy;
 
@@ -67,14 +67,16 @@ dec::frame(const byte *msg, const size_t &size) {
 			shift = xy.dec(msg);
 			x = xy.is_x() ? xy.value() : 0;
 			y = xy.is_y() ? xy.value() * scr.x : 0;
-			buff += (x + y) * scr.step;
-			mptr +=  x + y;
+			num = x + y;
+			for (skip = 0; skip < num; skip   += *mptr ? 0 : 1,
+									   *mptr++ = 0,
+									   buff   += scr.step);
 			continue;
 		}
 
-		for (; *mptr; *mptr = 0, mptr++, buff += scr.step);
+		for (; *mptr; *mptr++ = 0, buff += scr.step);
 		shift = block.dec(msg);
-		for (x = 0; x < block.width(); x++, buff += scr.step, mptr++) {
+		for (x = 0; x < block.width(); x++, buff += scr.step, *mptr++ = 0) {
 			for (y = 0; y < block.height(); y++) {
 				num = y * scr.x;
 				if (y && block.is_rect()) {
