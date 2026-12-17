@@ -229,13 +229,7 @@ rgb::rgb(byte a, byte c, byte d, rgb::type e) {
 	mode = e;
 }
 
-rgb::rgb(const byte *ptr, rgb::type e) {
-	r = (ptr[0] * 220 / 255 + 16) / 15;
-	g = (ptr[1] * 220 / 255 + 16) / 15;
-	b = (ptr[2] * 220 / 255 + 16) / 15;
-	x = 1;
-	y = 1;
-	mode = e;
+rgb::rgb(const byte *ptr, rgb::type e) : rgb(ptr[0], ptr[1], ptr[2], e) {
 }
 
 void
