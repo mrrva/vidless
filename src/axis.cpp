@@ -1,4 +1,5 @@
 
+#include <cstring>
 #include <netinet/in.h>
 #include "vidless.h"
 #include "def.h"

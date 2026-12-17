@@ -24,7 +24,7 @@ struct arg {
 	status(void) const;
 
 	void
-	frame(const byte *, const size_t &);
+	frame(const byte *, const uint64_t &);
 
 #ifdef DEBUG
 	void

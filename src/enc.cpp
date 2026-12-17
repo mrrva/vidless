@@ -78,7 +78,7 @@ enc::status(void) const {
 }
 
 byte *
-enc::frame(const byte *ptr, size_t &len) {
+enc::frame(const byte *ptr, uint64_t &len) {
 	len = 0;
 	RET_IF(status_ != 0, nullptr);
 

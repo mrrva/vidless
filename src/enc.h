@@ -24,7 +24,7 @@ struct arg {
 	status(void) const;
 
 	byte *
-	frame(const byte *, size_t &);
+	frame(const byte *, uint64_t &);
 
 #ifdef DEBUG
 	void
@@ -34,7 +34,7 @@ struct arg {
 private:
 struct {
 	size_t x, y, step, pixs;
-	fmt fmt;
+	vidless::fmt fmt;
 }	scr;
 struct {
 	byte *prev  = nullptr;

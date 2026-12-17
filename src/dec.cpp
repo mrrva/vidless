@@ -56,26 +56,27 @@ dec::status(void) const {
 }
 
 void
-dec::frame(const byte *msg, const size_t &size) {
+dec::frame(const byte *msg, const uint64_t &size) {
+	size_t shift, num, x, y, skip, total = 0;
 	byte *buff = surf, *mptr = map;
-	size_t shift, num, x, y, skip;
 	rgb block;
 	axis xy;
 
-	for (size_t i = 0; i < size; i += shift, msg += shift) {
+	for (uint64_t i = 0; i < size; i += shift, msg += shift) {
 		if (axis::is_it(msg)) {
 			shift = xy.dec(msg);
 			num   = xy.is_x() ? xy.value() : 0;
 			num  += xy.is_y() ? xy.value() * scr.x : 0;
-			for (skip = 0; skip < num; skip += *mptr ? 0 : 1,
-									   buff += scr.step,
-									   *mptr++ = 0);
+			for (skip = 0; skip < num; buff += scr.step,
+									   skip += *mptr ? 0 : 1,
+									   total++, *mptr++ = 0);
 			continue;
 		}
 
-		for (; *mptr; *mptr++ = 0, buff += scr.step);
+		for (; *mptr; *mptr++ = 0, buff += scr.step, total++);
 		shift = block.dec(msg);
-		for (x = 0; x < block.width(); x++, buff += scr.step, *mptr++ = 0) {
+		for (x = 0; x < block.width(); x++, buff += scr.step,
+									   total++, *mptr++ = 0) {
 			for (y = 0; y < block.height(); y++) {
 				num = y * scr.x;
 				if (y && block.is_rect()) {
@@ -91,6 +92,8 @@ dec::frame(const byte *msg, const size_t &size) {
 			}
 		}
 	}
+
+	std::memset(mptr, 0, scr.pixs - total);
 }
 
 #ifdef DEBUG
