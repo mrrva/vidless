@@ -221,18 +221,18 @@ rgb::rgb(const rgb &arg) {
 }
 
 rgb::rgb(byte a, byte c, byte d, rgb::type e) {
-	r = static_cast<byte>((a / 255.) * 220 + 16) / 15;
-	g = static_cast<byte>((c / 255.) * 220 + 16) / 15;
-	b = static_cast<byte>((d / 255.) * 220 + 16) / 15;
+	r = (a * 220 / 255 + 16) / 15;
+	g = (c * 220 / 255 + 16) / 15;
+	b = (d * 220 / 255 + 16) / 15;
 	x = 1;
 	y = 1;
 	mode = e;
 }
 
 rgb::rgb(const byte *ptr, rgb::type e) {
-	r = static_cast<byte>((ptr[0] / 255.) * 220 + 16) / 15;
-	g = static_cast<byte>((ptr[1] / 255.) * 220 + 16) / 15;
-	b = static_cast<byte>((ptr[2] / 255.) * 220 + 16) / 15;
+	r = (ptr[0] * 220 / 255 + 16) / 15;
+	g = (ptr[1] * 220 / 255 + 16) / 15;
+	b = (ptr[2] * 220 / 255 + 16) / 15;
 	x = 1;
 	y = 1;
 	mode = e;
@@ -338,7 +338,7 @@ rgb::enc(byte *buff) const {
 								  : rect::encode::r40(buff, x, y, r, g, b);
 	}
 	if (x < 65) {
-		uint32_t rgb24;
+		uint32_t rgb24 = 0;
 		RGB24_TO_UINT32(r, g, b, rgb24);
 		uint8_t cid = pal::id(rgb24);
 		RET_IF(cid < 16 && x < 5, line::encode::pal08(buff, x, cid));
